@@ -6,16 +6,43 @@ Workflow Automation Engine / Mini Zapier
 
 ## Current Phase
 
-Phase 4 — Execution Engine
+Phase 5 — Delay and Async Queue
 
 ## Completed
 
-- Added event routes
-- Added event controller
-- Added event service
-- Added event validation
-- Added workflow execution engine config.to was missing- Added workflow execution engine
-- Error was returned and stored
+- Added Redis support
+- Added BullMQ queue
+- Added workflow queue producer
+- Added background worker
+- Updated event handling to enqueue workflow execution jobs
+- Updated workflow engine to process queued jobs
+- Implemented delay action using BullMQ delayed resume jobs
+- Workflow execution resumes after delay
+- API returns before workflow execution completes
+
+## What Works
+
+POST /events and POST /triggers/manual now enqueue workflow execution jobs instead of running workflows directly inside the HTTP request.
+
+A background worker processes workflow jobs from Redis.
+
+Delay actions schedule a resume job. When the delay expires, the worker resumes the workflow from the next action.
+
+## Tested
+
+- Started Redis successfully
+- Started BullMQ worker successfully
+- Started API server successfully
+- Created a manual trigger workflow with:
+  - log_message before delay
+  - delay action
+  - log_message after delay
+- Triggered POST /triggers/manual
+- Worker executed Step 1 before delay
+- Worker marked workflow as delayed
+- Worker resumed after 5000ms
+- Worker executed Step 3 after delay
+- Workflow completed successfully
 
 ## Current Problem
 
@@ -23,45 +50,15 @@ None.
 
 ## Important Note
 
-The delay action currently uses an in-process timer for demonstration.
+Multiple workflows can match the same trigger. In the Phase 5 test, the manual trigger matched both an older manual workflow and the new delay workflow.
 
-In Phase 5, delay execution will be moved to a background queue using BullMQ and Redis.
+This is expected behavior.
 
 ## Next Step
 
-Start Phase 5 — Delay and Async Queue:
+Start Phase 6 — Failure Handling Polish and Execution History:
 
-- add Redis
-- add BullMQ
-- enqueue workflow execution
-- process workflows in a worker
-- support delayed execution without blocking the HTTP request
-- Added action runner
-- Added mock send_email action
-- Added log_message action
-- Added simple delay action
-- Implemented POST /events
-- Implemented POST /triggers/manual
-- Workflow actions execute sequentially
-- WorkflowExecution records are created
-- ActionExecution records are created
-- Stop-on-failure behavior implemented
-
-## What Works
-
-The system can now receive trigger events, find matching active workflows, and execute their actions in order.
-
-Execution history is stored in the database using:
-
-- WorkflowExecution
-- ActionExecution
-
-If an action fails, the workflow stops and the error is stored.
-
-## Tested
-
-- Created a user.created workflow
-- Triggered POST /events with user.created
-- Matching workflows executed successfully
-- Created a failing user.deleted workflow
-- Triggered POST /events with user.deleted
+- improve failure handling clarity
+- optionally mark skipped actions
+- add execution history endpoints
+- prepare final documentation

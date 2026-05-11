@@ -13,3 +13,19 @@ Reason:
 Workflow actions are ordered and later actions may depend on earlier actions. Continuing after a failed action could create misleading results. For example, if an email action fails, a later log action saying "email sent" would be incorrect.
 
 This default behavior keeps execution predictable and makes failures easier to debug.
+## Decision 13 — Use BullMQ and Redis for Async Workflow Execution
+
+The system uses BullMQ with Redis to process workflow executions in the background.
+
+Reason:
+
+Workflow execution may involve long-running actions such as delays. Running these actions directly inside the HTTP request would block the request and could cause timeouts.
+
+By using a queue, the API can accept an event quickly and return a response while a worker processes the workflow asynchronously.
+
+## Decision 14 — Resume Delayed Workflows with Queue Jobs
+Delay actions schedule a new delayed queue job that resumes the workflow from the next action.
+
+Reason:
+
+This avoids blocking the worker with long in-memory timers and makes delayed execution more realistic. The workflow execution ID is preserved so the same execution history continues after the delay.

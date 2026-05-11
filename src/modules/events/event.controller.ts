@@ -10,7 +10,7 @@ export async function triggerEventController(req: Request, res: Response) {
 
     return res.status(200).json({
       status: "success",
-      message: "Event processed successfully",
+      message: "Event accepted for async processing",
       data: result,
     });
   } catch (error) {
@@ -40,7 +40,7 @@ export async function manualTriggerController(req: Request, res: Response) {
 
     return res.status(200).json({
       status: "success",
-      message: "Manual trigger processed successfully",
+     message: "Manual trigger accepted for async processing",
       data: result,
     });
   } catch (error) {
