@@ -6,59 +6,64 @@ Workflow Automation Engine / Mini Zapier
 
 ## Current Phase
 
-Phase 5 — Delay and Async Queue
+Phase 6 — Failure Handling Polish and Execution History
 
 ## Completed
 
-- Added Redis support
-- Added BullMQ queue
-- Added workflow queue producer
-- Added background worker
-- Updated event handling to enqueue workflow execution jobs
-- Updated workflow engine to process queued jobs
-- Implemented delay action using BullMQ delayed resume jobs
-- Workflow execution resumes after delay
-- API returns before workflow execution completes
+- Added GET /executions
+- Added GET /executions/:id
+- Added GET /workflows/:id/executions
+- Added execution service
+- Added execution controller
+- Added execution routes
+- Improved failure logging
+- Remaining actions are marked as SKIPPED after a failure
+- Execution history now includes workflow and action execution details
 
 ## What Works
 
-POST /events and POST /triggers/manual now enqueue workflow execution jobs instead of running workflows directly inside the HTTP request.
+The system can now display workflow execution history.
 
-A background worker processes workflow jobs from Redis.
+Users can inspect:
 
-Delay actions schedule a resume job. When the delay expires, the worker resumes the workflow from the next action.
+- workflow execution status
+- trigger type
+- payload
+- start time
+- completion time
+- workflow-level error
+- action execution status
+- action errors
+- skipped actions
+
+Failure handling uses stop-on-failure.
+
+When an action fails:
+
+1. the failed action is marked as FAILED
+2. the error is stored
+3. remaining actions are marked as SKIPPED
+4. the workflow execution is marked as FAILED
 
 ## Tested
 
-- Started Redis successfully
-- Started BullMQ worker successfully
-- Started API server successfully
-- Created a manual trigger workflow with:
-  - log_message before delay
-  - delay action
-  - log_message after delay
-- Triggered POST /triggers/manual
-- Worker executed Step 1 before delay
-- Worker marked workflow as delayed
-- Worker resumed after 5000ms
-- Worker executed Step 3 after delay
-- Workflow completed successfully
+- GET /executions returns workflow execution history
+- Delay workflow execution shows all actions as SUCCESS
+- Failed workflow shows first action as FAILED
+- Remaining action is marked as SKIPPED
+- Workflow execution stores the failure error
 
 ## Current Problem
 
 None.
 
-## Important Note
-
-Multiple workflows can match the same trigger. In the Phase 5 test, the manual trigger matched both an older manual workflow and the new delay workflow.
-
-This is expected behavior.
-
 ## Next Step
 
-Start Phase 6 — Failure Handling Polish and Execution History:
+Start Phase 7 — README and Evaluation Preparation:
 
-- improve failure handling clarity
-- optionally mark skipped actions
-- add execution history endpoints
-- prepare final documentation
+- write final README
+- document API endpoints
+- explain architecture
+- explain event, trigger, queue, async processing, and transaction
+- discuss edge cases
+- prepare assessment answers

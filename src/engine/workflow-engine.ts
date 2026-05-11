@@ -100,6 +100,29 @@ async function createWorkflowExecution(
   });
 }
 
+async function markRemainingActionsAsSkipped(params: {
+  workflowExecutionId: string;
+  remainingActions: WorkflowAction[];
+}) {
+  const { workflowExecutionId, remainingActions } = params;
+
+  if (remainingActions.length === 0) {
+    return;
+  }
+
+  await prisma.actionExecution.createMany({
+    data: remainingActions.map((remainingAction) => ({
+      workflowExecutionId,
+      workflowActionId: remainingAction.id,
+      actionType: remainingAction.type,
+      status: ExecutionStatus.SKIPPED,
+      error: "Skipped because a previous action failed",
+      startedAt: null,
+      completedAt: new Date(),
+    })),
+  });
+}
+
 export async function executeWorkflowJob(jobData: WorkflowJobData) {
   const workflow = await getWorkflowWithActions(jobData.workflowId);
 
@@ -194,6 +217,13 @@ export async function executeWorkflowJob(jobData: WorkflowJobData) {
           error: errorMessage,
           completedAt: new Date(),
         },
+      });
+
+      const remainingActions = sortedActions.slice(index + 1);
+
+      await markRemainingActionsAsSkipped({
+        workflowExecutionId,
+        remainingActions,
       });
 
       await markWorkflowFailed(workflowExecutionId, errorMessage);

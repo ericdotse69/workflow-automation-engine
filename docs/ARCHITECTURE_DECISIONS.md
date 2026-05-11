@@ -29,3 +29,13 @@ Delay actions schedule a new delayed queue job that resumes the workflow from th
 Reason:
 
 This avoids blocking the worker with long in-memory timers and makes delayed execution more realistic. The workflow execution ID is preserved so the same execution history continues after the delay.
+
+## Decision 15 — Record Skipped Actions After Failure
+
+When an action fails, the workflow stops and remaining actions are recorded as skipped.
+
+Reason:
+
+This makes execution history clearer. Instead of simply missing later actions, the history explicitly shows that they were not run because an earlier action failed.
+
+This supports the stop-on-failure strategy while improving debugging and auditability.
