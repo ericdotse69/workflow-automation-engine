@@ -16,3 +16,5 @@ prisma/dev.db
 .DS_Store
 .vscode/*
 !.vscode/extensions.json
+
+/src/generated/prisma
