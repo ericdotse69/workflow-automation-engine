@@ -1,15 +1,96 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+enum TriggerType {
+  USER_CREATED   @map("user.created")
+  USER_DELETED   @map("user.deleted")
+  MANUAL_TRIGGER @map("manual.trigger")
+}
+
+enum ActionType {
+  SEND_EMAIL  @map("send_email")
+  LOG_MESSAGE @map("log_message")
+  DELAY       @map("delay")
+}
+
+enum ExecutionStatus {
+  PENDING @map("pending")
+  RUNNING @map("running")
+  SUCCESS @map("success")
+  FAILED  @map("failed")
+  SKIPPED @map("skipped")
+}
+
+model Workflow {
+  id          String              @id @default(uuid())
+  name        String
+  triggerType TriggerType
+  isActive    Boolean             @default(true)
+  actions     WorkflowAction[]
+  executions  WorkflowExecution[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([triggerType])
+  @@index([isActive])
+}
+
+model WorkflowAction {
+  id         String            @id @default(uuid())
+  workflowId String
+  workflow   Workflow          @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  type       ActionType
+  order      Int
+  config     Json
+  executions ActionExecution[]
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  @@unique([workflowId, order])
+  @@index([workflowId])
+}
+
+model WorkflowExecution {
+  id          String            @id @default(uuid())
+  workflowId  String
+  workflow    Workflow          @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  triggerType TriggerType
+  payload     Json?
+  status      ExecutionStatus   @default(PENDING)
+  startedAt   DateTime?
+  completedAt DateTime?
+  error       String?
+  actions     ActionExecution[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([workflowId])
+  @@index([triggerType])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model ActionExecution {
+  id                  String            @id @default(uuid())
+  workflowExecutionId String
+  workflowExecution   WorkflowExecution @relation(fields: [workflowExecutionId], references: [id], onDelete: Cascade)
+  workflowActionId    String
+  workflowAction      WorkflowAction    @relation(fields: [workflowActionId], references: [id], onDelete: Cascade)
+  actionType          ActionType
+  status              ExecutionStatus   @default(PENDING)
+  startedAt           DateTime?
+  completedAt         DateTime?
+  error               String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@index([workflowExecutionId])
+  @@index([workflowActionId])
+  @@index([status])
 }
