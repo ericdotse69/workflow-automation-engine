@@ -5,13 +5,13 @@
   "directories": {
     "doc": "docs"
   },
- "scripts": {
-  "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
-  "worker": "ts-node-dev --respawn --transpile-only src/queue/workflow.worker.ts",
-  "build": "tsc",
-  "start": "node dist/server.js",
-  "seed": "tsx prisma/seed.ts"
-},
+  "scripts": {
+    "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
+    "worker": "ts-node-dev --respawn --transpile-only src/queue/workflow.worker.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "seed": "tsx prisma/seed.ts"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
@@ -22,16 +22,19 @@
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
-    "ioredis": "^5.10.1"
+    "ioredis": "^5.10.1",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^25.6.2",
+    "@types/swagger-jsdoc": "^6.0.4",
+    "@types/swagger-ui-express": "^4.1.8",
     "prisma": "^5.22.0",
     "ts-node-dev": "^2.0.0",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3"
   }
 }
-
