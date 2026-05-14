@@ -4,29 +4,6 @@ A backend engineering assessment project that implements a workflow automation e
 
 The system allows users to create workflows that are triggered by events. Each workflow has one trigger and an ordered list of actions. When an event is fired, the system finds matching workflows and executes their actions in order.
 
----
-
-## Table of Contents
-
-- [Project Overview](#project-overview)
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [System Architecture](#system-architecture)
-- [Folder Structure](#folder-structure)
-- [Database Design](#database-design)
-- [Core Concepts](#core-concepts)
-- [Workflow Data Flow](#workflow-data-flow)
-- [Async Processing and Queue Design](#async-processing-and-queue-design)
-- [Delay Action Design](#delay-action-design)
-- [Failure Handling Strategy](#failure-handling-strategy)
-- [API Documentation](#api-documentation)
-- [Setup Instructions](#setup-instructions)
-- [Testing the System](#testing-the-system)
-- [Edge Cases Considered](#edge-cases-considered)
-- [Future Improvements](#future-improvements)
-
----
-
 ## Project Overview
 
 This project allows users to define automated workflows.

@@ -1,0 +1,321 @@
+@baseUrl = http://127.0.0.1:3000
+
+### ======================================================
+### DEMO SETUP NOTE
+### ======================================================
+### Before running these requests, make sure these are running:
+###
+### Terminal 1:
+### sudo service postgresql start
+### sudo service redis-server start
+### redis-cli ping
+###
+### Terminal 2:
+### npm run dev
+###
+### Terminal 3:
+### npm run worker
+###
+### Then use this file in order.
+
+
+### ======================================================
+### 1. Health Check
+### Purpose: Confirm the API server is running.
+### Expected: status ok
+### ======================================================
+
+GET {{baseUrl}}/health
+
+
+### ======================================================
+### 2. Create Welcome User Workflow
+### Purpose:
+### Create a workflow that listens for user.created.
+###
+### This workflow has two actions:
+### 1. send_email
+### 2. log_message
+### ======================================================
+
+POST {{baseUrl}}/workflows
+Content-Type: application/json
+
+{
+  "name": "REST Client Welcome Workflow",
+  "triggerType": "user.created",
+  "actions": [
+    {
+      "type": "send_email",
+      "order": 1,
+      "config": {
+        "to": "user@example.com",
+        "subject": "Welcome",
+        "body": "Thanks for signing up"
+      }
+    },
+    {
+      "type": "log_message",
+      "order": 2,
+      "config": {
+        "message": "Welcome email sent"
+      }
+    }
+  ]
+}
+
+
+### ======================================================
+### 3. Trigger user.created Event
+### Purpose:
+### Fire the user.created event.
+###
+### Expected:
+### API returns "Event accepted for async processing".
+### Worker terminal should show:
+### - [MOCK EMAIL SENT]
+### - [WORKFLOW LOG] Welcome email sent
+### ======================================================
+
+POST {{baseUrl}}/events
+Content-Type: application/json
+
+{
+  "type": "user.created",
+  "payload": {
+    "userId": "123",
+    "email": "user@example.com"
+  }
+}
+
+
+### ======================================================
+### 4. Get All Executions
+### Purpose:
+### Confirm the user.created workflow execution was recorded.
+###
+### Look for:
+### - status: SUCCESS
+### - actionType: SEND_EMAIL
+### - actionType: LOG_MESSAGE
+### ======================================================
+
+GET {{baseUrl}}/executions
+
+
+### ======================================================
+### 5. Create Manual Delay Workflow
+### Purpose:
+### Create a workflow that demonstrates delay and resume.
+###
+### This workflow has three actions:
+### 1. log_message before delay
+### 2. delay for 5000ms
+### 3. log_message after delay
+### ======================================================
+
+POST {{baseUrl}}/workflows
+Content-Type: application/json
+
+{
+  "name": "REST Client Delay Workflow",
+  "triggerType": "manual.trigger",
+  "actions": [
+    {
+      "type": "log_message",
+      "order": 1,
+      "config": {
+        "message": "Step 1 before delay"
+      }
+    },
+    {
+      "type": "delay",
+      "order": 2,
+      "config": {
+        "durationMs": 5000
+      }
+    },
+    {
+      "type": "log_message",
+      "order": 3,
+      "config": {
+        "message": "Step 3 after delay"
+      }
+    }
+  ]
+}
+
+
+### ======================================================
+### 6. Trigger Manual Workflow
+### Purpose:
+### Fire manual.trigger workflows.
+###
+### Expected:
+### API returns queued jobs.
+### Worker terminal should show:
+### - Step 1 before delay
+### - status: DELAYED
+### Then after about 5 seconds:
+### - Step 3 after delay
+### - status: SUCCESS
+### ======================================================
+
+POST {{baseUrl}}/triggers/manual
+Content-Type: application/json
+
+{
+  "source": "rest_client_demo"
+}
+
+
+### ======================================================
+### 7. Watch Worker Terminal
+### Purpose:
+### This is not a request.
+###
+### After running the manual trigger above, look at the terminal
+### running:
+###
+### npm run worker
+###
+### You should see:
+### [WORKFLOW LOG] Step 1 before delay
+### status: 'DELAYED'
+###
+### Then after about 5 seconds:
+### [WORKFLOW LOG] Step 3 after delay
+### status: 'SUCCESS'
+### ======================================================
+
+
+### ======================================================
+### 8. Get All Executions
+### Purpose:
+### Confirm the delay workflow execution was recorded.
+###
+### Look for:
+### - LOG_MESSAGE SUCCESS
+### - DELAY SUCCESS
+### - LOG_MESSAGE SUCCESS
+### - completedAt after delay
+### ======================================================
+
+GET {{baseUrl}}/executions
+
+
+### ======================================================
+### 9. Create Failure Demo Workflow
+### Purpose:
+### Create a workflow that intentionally fails.
+###
+### The first action is send_email but config.to is missing.
+### This should cause:
+### - first action: FAILED
+### - second action: SKIPPED
+### - workflow execution: FAILED
+### ======================================================
+
+POST {{baseUrl}}/workflows
+Content-Type: application/json
+
+{
+  "name": "REST Client Failure Workflow",
+  "triggerType": "user.deleted",
+  "actions": [
+    {
+      "type": "send_email",
+      "order": 1,
+      "config": {
+        "subject": "Missing recipient",
+        "body": "This should fail because config.to is missing"
+      }
+    },
+    {
+      "type": "log_message",
+      "order": 2,
+      "config": {
+        "message": "This should be skipped"
+      }
+    }
+  ]
+}
+
+
+### ======================================================
+### 10. Trigger user.deleted Failure Event
+### Purpose:
+### Fire the user.deleted event to trigger the failing workflow.
+###
+### Expected:
+### API returns "Event accepted for async processing".
+### Worker processes the job.
+### Execution history should show FAILED and SKIPPED.
+### ======================================================
+
+POST {{baseUrl}}/events
+Content-Type: application/json
+
+{
+  "type": "user.deleted",
+  "payload": {
+    "userId": "failure-demo"
+  }
+}
+
+
+### ======================================================
+### 11. Get All Executions
+### Purpose:
+### Confirm failure handling.
+###
+### Look for:
+### - WorkflowExecution status: FAILED
+### - ActionExecution SEND_EMAIL: FAILED
+### - ActionExecution LOG_MESSAGE: SKIPPED
+### - error: send_email action requires config.to
+### ======================================================
+
+GET {{baseUrl}}/executions
+
+
+### ======================================================
+### OPTIONAL: Get All Workflows
+### Purpose:
+### Use this if your instructor asks to see saved workflows.
+### ======================================================
+
+GET {{baseUrl}}/workflows
+
+
+### ======================================================
+### OPTIONAL: Get One Workflow By ID
+### Instructions:
+### 1. Run "Get All Workflows"
+### 2. Copy a workflow id
+### 3. Replace WORKFLOW_ID_HERE below
+### ======================================================
+
+GET {{baseUrl}}/workflows/WORKFLOW_ID_HERE
+
+
+### ======================================================
+### OPTIONAL: Get Executions For One Workflow
+### Instructions:
+### 1. Run "Get All Workflows"
+### 2. Copy a workflow id
+### 3. Replace WORKFLOW_ID_HERE below
+### ======================================================
+
+GET {{baseUrl}}/workflows/WORKFLOW_ID_HERE/executions
+
+
+### ======================================================
+### OPTIONAL: Get One Execution By ID
+### Instructions:
+### 1. Run "Get All Executions"
+### 2. Copy an execution id
+### 3. Replace EXECUTION_ID_HERE below
+### ======================================================
+
+GET {{baseUrl}}/executions/EXECUTION_ID_HERE
